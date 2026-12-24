@@ -11536,7 +11536,7 @@ function spawnWave(){
         al.angle=player.angle;
         // High intelligence escorts
         try{ al.aiLevel = 5; }catch(e){}
-        allies.push(al);
+        allies.push(al); allyScoreMul(); // count the starting fleet now, so early losses raise the score too
       }
       // Spawn 1v1 opponent main + 4 escorts (once)
       if(enemies.length===0){
@@ -11615,7 +11615,7 @@ function spawnWave(){
           al.vy=Math.sin(player.angle)*cap*0.5;
           al.angle=player.angle;
         }
-        allies.push(al);
+        allies.push(al); allyScoreMul(); // count the starting fleet now, so early losses raise the score too
       }
     }
   }
