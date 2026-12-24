@@ -10825,7 +10825,7 @@ function updatePlaneCDUI(){
     const tLeft = Math.max(0, Math.ceil(player.aircraftRegenTimer||0));
     const rearming = player.rearmQueue ? player.rearmQueue.length : 0;
     const regenTxt = player.aircraftCount < player.maxAircraft ? ` (+3 in ${tLeft}s)` : "";
-    {const h=`<span class="muted">Planes</span><span class="val">${Math.floor(player.aircraftCount)}/${player.maxAircraft}${rearming?` (${rearming} rearming)`:""}</span>`+(regenTxt&&isMultiplayer?`<span class="regen">+${tLeft}s</span>`:"");if(pBar._h!==h||!pBar.firstElementChild){pBar._h=h;pBar.innerHTML=h}}
+    {const h=`<span class="muted">Planes</span><span class="val">${Math.floor(player.aircraftCount)}/${player.maxAircraft}${rearming?`<span class="rearm" role="img" aria-label="${rearming} rearming" title="${rearming} rearming" style="margin-left:3px;white-space:nowrap;color:#daaa4a"><svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.8em;height:.8em;vertical-align:-.08em;margin-right:1px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg>${rearming}</span>`:""}</span>`+(regenTxt&&isMultiplayer?`<span class="regen">+${tLeft}s</span>`:"");if(pBar._h!==h||!pBar.firstElementChild){pBar._h=h;pBar.innerHTML=h}}
   } else if(pBar) {
     pBar.style.display="none";
   }
@@ -14558,6 +14558,7 @@ body:not(.pc) #ui #hud #hudBody:has(>#planeBar:not([style*="none"]))>#fleetBar .
 body:not(.pc) #ui #hud #hudBody>#planeBar{grid-area:7/6/8/13;margin:0!important;padding:0 5px!important;background:none!important;border:0!important;border-left:1px solid var(--line)!important}
 body:not(.pc) #ui #hud #planeBar .muted{font-size:.6rem!important}
 body:not(.pc) #ui #hud #planeBar .regen{font-size:.55rem!important;color:var(--dim);margin-left:3px}
+body:not(.pc) #ui #hud #planeBar:has(.regen) .muted{display:none!important}
 /* modules: own box under the board, only while damaged; wraps downward */
 body:not(.pc) #ui #hud #hudBody>#moduleBar.sysFault{display:block!important;grid-area:8/1/9/13;width:100%;box-sizing:border-box;height:auto!important;margin:8px 0 0!important;padding:4px 7px 5px!important;background:var(--bg)!important;border:1px solid var(--line2)!important;white-space:normal!important;line-height:15px!important;overflow:hidden}
 body:not(.pc) #ui #hud #moduleChips{width:100%}
