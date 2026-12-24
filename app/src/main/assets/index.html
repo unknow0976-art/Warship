@@ -5392,6 +5392,8 @@ function restoreMenuUI(){
 }
 function returnToMenu(){
   try{ window.saveKills(); }catch(e){}
+  try{ window.bankRun(); }catch(e){}
+  try{ if(state!=="menu") saveScoreIfBest(score); }catch(e){}
   try{ if(window.WarshipNet) WarshipNet.leaveMatch(); }catch(e){}
   try{
     const po=document.getElementById("pauseOverlay");
@@ -15047,8 +15049,7 @@ function saveKills(){
 }
 window.saveKills=saveKills;window.addEventListener("pagehide",saveKills);
 let done=false;
-setInterval(()=>{saveKills();let st,sc;try{st=state;sc=Math.floor(score)}catch(e){return}
- if(st!=="gameover"&&st!=="won"){done=false;return}
+function record(sc){
  if(done)return;done=true;
  const s=get("warship_stats",{});let ship="",nation="",wv=0;
  try{wv=wave||0}catch(e){}
@@ -15056,7 +15057,11 @@ setInterval(()=>{saveKills();let st,sc;try{st=state;sc=Math.floor(score)}catch(e
  s.battles=(s.battles||0)+1;set("warship_stats",s);
  if(sc<=0){submit().catch(()=>{});return}
  const t=get("warship_career",0)+sc;set("warship_career",t);
- const b=get("warship_board",[]);b.push({n:me(),s:sc,r:R[rankIndex(t)][1],h:ship,f:nation,w:wv});b.sort((a,c)=>c.s-a.s);set("warship_board",b.slice(0,10));paintBtn();refreshLocks();submit().catch(()=>{})},300);
+ const b=get("warship_board",[]);b.push({n:me(),s:sc,r:R[rankIndex(t)][1],h:ship,f:nation,w:wv});b.sort((a,c)=>c.s-a.s);set("warship_board",b.slice(0,10));paintBtn();refreshLocks();submit().catch(()=>{})}
+window.bankRun=()=>{let st,sc;try{st=state;sc=Math.floor(score)}catch(e){return}if(st!=="menu"&&sc>0)record(sc)};
+setInterval(()=>{saveKills();let st,sc;try{st=state;sc=Math.floor(score)}catch(e){return}
+ if(st!=="gameover"&&st!=="won"){done=false;return}
+ record(sc)},300);
 submit().catch(()=>{});
 })();
 </script>
