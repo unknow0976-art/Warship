@@ -10845,8 +10845,10 @@ function updatePlaneCDUI(){
     const cd=player.planeCD[k];
     const underAtk = (typeof player.carrierDeckThreatened==="function") && player.carrierDeckThreatened();
     const strikeLocked = underAtk && (k==="dive_bomber"||k==="torpedo_bomber");
-    if(noAircraft){el.textContent="No AC";btn.classList.add("cooldown");btn.classList.remove("ready")}
-    else if(strikeLocked){el.textContent="Locked";btn.classList.add("cooldown");btn.classList.remove("ready")}
+    const locked=strikeLocked||(player.maxAircraft>0&&!player.flightOps().ok);
+    btn.disabled=locked; btn.style.pointerEvents=locked?"none":"";
+    if(locked){el.textContent="LOCKED";btn.classList.add("cooldown");btn.classList.remove("ready")}
+    else if(noAircraft){el.textContent="No AC";btn.classList.add("cooldown");btn.classList.remove("ready")}
     else if(cd>0){el.textContent=cd.toFixed(0)+"s";btn.classList.add("cooldown");btn.classList.remove("ready")}
     else{el.textContent="Ready";btn.classList.remove("cooldown");btn.classList.add("ready")}
   }
