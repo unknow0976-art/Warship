@@ -1,4 +1,4 @@
-name: Build APK
+name: Build APK and EXE
 
 on:
   push:
@@ -43,7 +43,38 @@ jobs:
           name: Warship-apk
           path: Warship.apk
 
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build Windows EXE
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          cp ../app/src/main/assets/index.html index.html
+          npm install
+          npx electron-builder --win --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Warship-exe
+          path: desktop/dist/Warship.exe
+
+  release:
+    needs: [apk, exe]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+
       - name: Publish to Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" Warship.apk --title "Warship build ${{ github.run_number }}" --notes "Signed Android APK"
+        run: gh release create "build-${{ github.run_number }}" Warship.apk Warship.exe --repo "${{ github.repository }}" --title "Warship build ${{ github.run_number }}" --notes "Signed Android APK and Windows EXE"
