@@ -9501,9 +9501,24 @@ class Ship{
     if(sk <= 1 && base > 2) base -= 1;
     return Math.max(1, base);
   }
+  /** WW2 flight-deck state: a wrecked deck, a serious fire or a heavy list stops flying; lighter damage slows it */
+  flightOps(){
+    const fire=(this._modEffects&&this._modEffects.fireChance)||0, flood=this._floodLevel||0;
+    const deck=this._deckP!=null?this._deckP:1;
+    const why=this._deckOut?"DECK":fire>=0.2?"FIRE":flood>=0.35?"LIST":"";
+    const slow=1+(1-deck)*0.8+(fire>0.05?0.4:0)+(flood>0.15?0.3:0);
+    return {ok:!why,why,slow,fire};
+  }
   tickRearm(dt){
     const q=this.rearmQueue;
-    if(!q||!q.length||this.dead||this._deckOut) return; // no rearming on a wrecked deck
+    if(!q||!q.length||this.dead) return;
+    const ops=this.flightOps();
+    if(!ops.ok){
+      // fuelled and armed aircraft in a burning hangar are lost (as at Midway)
+      if(ops.why==="FIRE"){ this._hangarT=(this._hangarT||0)+dt; if(this._hangarT>=5){ this._hangarT=0; q.pop(); if(this.isPlayer) try{updatePlaneCDUI()}catch(e){} } }
+      return;
+    }
+    this._hangarT=0;
     let changed=false;
     for(let i=q.length-1;i>=0;i--){
       q[i]-=dt;
@@ -9535,7 +9550,8 @@ class Ship{
       if((em==="ship"||em==="submarine") && !this.isPlayer && !this.isAlly) return false;
     }catch(e){}
     const d=this.def;if(!d.planes||!d.planes[type])return false;
-    if(this._deckOut)return false; // flight deck wrecked
+    const ops=this.maxAircraft>0?this.flightOps():null;
+    if(ops&&!ops.ok){ if(this.isPlayer) try{updatePlaneCDUI()}catch(e){} return false; } // deck closed
     if(this.planeCD[type]>0)return false;
     // Need at least 1 aircraft available
     if(this.maxAircraft>0 && this.aircraftCount < 1)return false;
@@ -9559,7 +9575,7 @@ class Ship{
     // Under attack CAP: slightly faster fighter cycle
     const rateMul = (threatened && type === "fighter") ? mul * 0.85 : mul;
     const deckWind=(this.speed>0&&Math.hypot(this.vx||0,this.vy||0)/this.speed<0.35)?1.3:1; // little wind over the deck slows flight operations
-    this.planeCD[type]=Math.max(8, Math.round(baseRate*rateMul*deckWind));
+    this.planeCD[type]=Math.max(8, Math.round(baseRate*rateMul*deckWind*(ops?ops.slow:1)));
     let maxWave = typeof this.getSquadronSize === "function" ? this.getSquadronSize(type) : (this.type==="light_carrier"?3:5);
     if(limit) maxWave=Math.min(maxWave,limit);
     let count = maxWave;
@@ -9912,7 +9928,7 @@ class Ship{
       if(slP < 0.10 && this.searchlightOn){ this.searchlightOn = false; this.searchlightTimer = 0; }
     }
     this._catOut = catP < 0.10; this._catMul = 0.4 + 0.6 * catP;
-    this._deckOut = deckP < 0.10;
+    this._deckOut = deckP < 0.10; this._deckP = deckP;
     this._divesOut = divP < 0.10; this._diveMul = divP;
     // Wrecked dive planes / ballast: a submerged boat is forced up
     if(this.isSub && this.submerged && divP < 0.08){ try{ this.toggleSubmerge(); }catch(e){} }
@@ -10356,12 +10372,26 @@ class Plane{
         return;
       }
       const dx=this.owner.x-this.x,dy=this.owner.y-this.y,dist=Math.hypot(dx,dy);
-      const desired=Math.atan2(dy,dx);
+      let desired=Math.atan2(dy,dx);
+      // Landing pattern: wave off while the deck is closed or the previous aircraft is still on the wires
+      if(this.owner.maxAircraft>0 && !this.isFloatplane){
+        const ops=this.owner.flightOps();
+        if(dist<90 && (!ops.ok || gameClock<(this.owner._wireFree||0))){
+          if(!ops.ok){
+            const other=this.divertDeck();
+            if(other){ this.owner=other; return; }
+            this._holdT=(this._holdT||0)+dt;
+            if(this._holdT>45){ this.dead=true; wrecks.push({plane:this,t:0,dur:1.3,spin:1}); return; } // out of fuel: ditches
+          }
+          desired+=dist<60?-2.0:-1.4; // circle overhead
+        }
+      }
       let diff=desired-this.angle;while(diff>Math.PI)diff-=Math.PI*2;while(diff<-Math.PI)diff+=Math.PI*2;
       this.angle+=Math.sign(diff)*Math.min(Math.abs(diff),this.turnRate*1.5);
       this.x+=Math.cos(this.angle)*this.speed*1.2;
       this.y+=Math.sin(this.angle)*this.speed*1.2;
-      if(dist<28){
+      if(dist<28 && (this.isFloatplane||!(this.owner.maxAircraft>0)||(this.owner.flightOps().ok&&gameClock>=(this.owner._wireFree||0)))){
+        if(this.owner.maxAircraft>0 && !this.isFloatplane) this.owner._wireFree=gameClock+0.7*this.owner.flightOps().slow;
         // recover floatplane to catapult stock
         if(this.isFloatplane&&this.owner.floatplanes>0){
           this.owner.floatLeft=Math.min(this.owner.floatplanes,(this.owner.floatLeft||0)+1);
@@ -10726,7 +10756,7 @@ class Plane{
     const side=unitSide(this);
     let best=null,bd=1400;
     for(const c of [player,...allies,...enemies]){
-      if(!c||c.dead||c._deckOut||!(c.maxAircraft>0)||unitSide(c)!==side) continue;
+      if(!c||c===this.owner||c.dead||!(c.maxAircraft>0)||unitSide(c)!==side||!c.flightOps().ok) continue;
       const d=Math.hypot(c.x-this.x,c.y-this.y);
       if(d<bd){bd=d;best=c;}
     }
@@ -10827,7 +10857,7 @@ function updatePlaneCDUI(){
     const tLeft = Math.max(0, Math.ceil(player.aircraftRegenTimer||0));
     const rearming = player.rearmQueue ? player.rearmQueue.length : 0;
     const regenTxt = player.aircraftCount < player.maxAircraft ? ` (+3 in ${tLeft}s)` : "";
-    {const h=`<span class="muted">Planes</span><span class="val">${Math.floor(player.aircraftCount)}/${player.maxAircraft}${rearming?`<span class="rearm" role="img" aria-label="${rearming} rearming" title="${rearming} rearming" style="margin-left:3px;white-space:nowrap;color:#daaa4a"><svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.8em;height:.8em;vertical-align:-.08em;margin-right:1px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg>${rearming}</span>`:""}</span>`+(regenTxt&&isMultiplayer?`<span class="regen">+${tLeft}s</span>`:"");if(pBar._h!==h||!pBar.firstElementChild){pBar._h=h;pBar.innerHTML=h}}
+    {const h=`<span class="muted">Planes</span><span class="val">${Math.floor(player.aircraftCount)}/${player.maxAircraft}${player.flightOps().why?`<span class="rearm" title="Flight deck closed" style="margin-left:3px;color:#ff6b5a;font-weight:700">\u2715${player.flightOps().why}</span>`:rearming?`<span class="rearm" role="img" aria-label="${rearming} rearming" title="${rearming} rearming" style="margin-left:3px;white-space:nowrap;color:#daaa4a"><svg viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;width:.8em;height:.8em;vertical-align:-.08em;margin-right:1px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg>${rearming}</span>`:""}</span>`+(regenTxt&&isMultiplayer?`<span class="regen">+${tLeft}s</span>`:"");if(pBar._h!==h||!pBar.firstElementChild){pBar._h=h;pBar.innerHTML=h}}
   } else if(pBar) {
     pBar.style.display="none";
   }
