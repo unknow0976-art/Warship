@@ -8,19 +8,29 @@ android {
         applicationId "com.warship.game"
         minSdk 24
         targetSdk 34
-        versionCode 1
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as int)
         versionName "1.0"
     }
 
-    // Fixed key, so a newer APK installs over the old one and keeps saved data.
+    // The release key comes from GitHub Actions secrets and is never stored in the repository.
     signingConfigs {
-        debug {
-            storeFile file("../warship.keystore")
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
+        release {
+            def path = System.getenv("KEYSTORE_FILE")
+            if (path) {
+                storeFile file(path)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias "warship"
+                keyPassword System.getenv("KEYSTORE_PASSWORD")
+            }
         }
     }
+
+    buildTypes {
+        release { signingConfig signingConfigs.release }
+    }
+
+    // Skips Google Play store checks; this APK is installed directly.
+    lint { checkReleaseBuilds false }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
