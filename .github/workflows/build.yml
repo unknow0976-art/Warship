@@ -68,7 +68,7 @@ jobs:
 
   release:
     needs: [apk, exe]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/targets-update'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -78,4 +78,4 @@ jobs:
       - name: Publish to Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" Warship.apk Warship.exe --repo "${{ github.repository }}" --title "Warship build ${{ github.run_number }}" --notes "Signed Android APK and Windows EXE"
+        run: gh release create "build-${{ github.run_number }}" Warship.apk Warship.exe --repo "${{ github.repository }}" --title "Warship build ${{ github.run_number }}" --notes "Signed Android APK and Windows EXE" ${{ github.ref != 'refs/heads/main' && '--draft' || '' }}
