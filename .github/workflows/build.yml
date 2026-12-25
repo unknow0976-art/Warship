@@ -2,7 +2,7 @@ name: Build APK and EXE
 
 on:
   push:
-    branches: [main, apk, convoy-update]
+    branches: [main, apk, convoy-update, flash-fix]
   workflow_dispatch:
 
 permissions:
@@ -43,6 +43,13 @@ jobs:
           name: Warship-apk
           path: Warship.apk
 
+      - run: cp app/src/main/assets/index.html Warship.html
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Warship-html
+          path: Warship.html
+
   exe:
     runs-on: windows-latest
     steps:
@@ -68,7 +75,7 @@ jobs:
 
   release:
     needs: [apk, exe]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/targets-update' || github.ref == 'refs/heads/convoy-update'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/targets-update' || github.ref == 'refs/heads/convoy-update' || github.ref == 'refs/heads/flash-fix'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -78,4 +85,4 @@ jobs:
       - name: Publish to Releases
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "build-${{ github.run_number }}" Warship.apk Warship.exe --repo "${{ github.repository }}" --title "Warship build ${{ github.run_number }}" --notes "Signed Android APK and Windows EXE" ${{ github.ref != 'refs/heads/main' && '--draft' || '' }}
+        run: gh release create "build-${{ github.run_number }}" Warship.apk Warship.exe Warship.html --target "${{ github.sha }}" --repo "${{ github.repository }}" --title "Warship build ${{ github.run_number }}" --notes "Signed Android APK, Windows EXE and HTML" ${{ github.ref != 'refs/heads/main' && '--draft' || '' }}
