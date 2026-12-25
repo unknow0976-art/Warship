@@ -2,7 +2,7 @@ name: Build APK and EXE
 
 on:
   push:
-    branches: [main, apk]
+    branches: [main, apk, convoy-update]
   workflow_dispatch:
 
 permissions:
@@ -68,7 +68,7 @@ jobs:
 
   release:
     needs: [apk, exe]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/targets-update'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/targets-update' || github.ref == 'refs/heads/convoy-update'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
