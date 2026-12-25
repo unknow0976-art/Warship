@@ -1,0 +1,20 @@
+name: Collect build files
+on:
+  push:
+    branches: [targets-update]
+    paths: ['.github/workflows/collect.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  draft:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 51734318814
+          github-token: ${{ github.token }}
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create targets-update-files Warship.apk Warship.exe --draft --target targets-update --repo "${{ github.repository }}" --title "Warship targets-update" --notes "Private draft"
