@@ -15016,6 +15016,7 @@ const svg=(d,n)=>'<svg class="pk-ic menu-ic" viewBox="0 0 24 24" width="'+n+'" h
 function cards(row){
   for(const c of row.querySelectorAll(".pk")){
     const b=c.querySelector("b"), d=b&&I[b.textContent.trim().toLowerCase()];
+    if(d) c.querySelectorAll("svg.pk-ic:not(.menu-ic)").forEach(x=>x.remove());
     if(d&&!c.querySelector("svg.menu-ic")){ c.insertAdjacentHTML("afterbegin",svg(d,30)); c.classList.add("has-ic"); }
   }
 }
