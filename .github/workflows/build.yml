@@ -2,7 +2,7 @@ name: Build APK and EXE
 
 on:
   push:
-    branches: [main, apk, convoy-update, flash-fix]
+    branches: [main, apk, convoy-update, flash-fix, menu-reset-update]
   workflow_dispatch:
 
 permissions:
@@ -75,7 +75,7 @@ jobs:
 
   release:
     needs: [apk, exe]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/targets-update' || github.ref == 'refs/heads/convoy-update' || github.ref == 'refs/heads/flash-fix'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/targets-update' || github.ref == 'refs/heads/convoy-update' || github.ref == 'refs/heads/flash-fix' || github.ref == 'refs/heads/menu-reset-update'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
