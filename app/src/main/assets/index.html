@@ -3536,7 +3536,7 @@ function triggerVictory(title){
   }catch(e){}
   // Brief victory screen, then return to menu
   clearTimeout(_victoryTimer);
-  _victoryTimer=setTimeout(()=>{ if(state==="won"){ try{ returnToMenu(); }catch(e){} } }, 2200);
+  _victoryTimer=setTimeout(()=>{ if(state==="won") window.loadScreen("Returning to port",function(){ if(state==="won") returnToMenu(); }); }, 2200);
 }
 refreshMaxScoreUI();
 
@@ -4350,17 +4350,23 @@ function updateAmmoSlotUI(){
   const star=shellMode==="starShell";
   const gun=currentWeapon==="main"||currentWeapon==="secondary";
   const off=star ? b.classList.contains("hidden") : !(gun&&shellMode==="antiShip");
-  b.classList.remove("hidden","ammo","ammo-ap","ammo-he");
-  b.classList.toggle("disabled",off);
+  b.classList.toggle("hidden",false);
+  b.classList.toggle("disabled",!!off);
+  const txt=(el,v)=>{ if(el.textContent!==v) el.textContent=v; };
+  const ttl=v=>{ if(b.title!==v) b.title=v; };
   if(star){
-    if(!b.classList.contains("fuze-live")){ name.textContent="Fuze"; info.textContent=starShellFuze.toFixed(1)+"s"; }
-    b.title="IS Fuze (U)";
+    b.classList.toggle("ammo",false); b.classList.toggle("ammo-ap",false); b.classList.toggle("ammo-he",false);
+    if(!b.classList.contains("fuze-live")){ txt(name,"Fuze"); txt(info,starShellFuze.toFixed(1)+"s"); }
+    ttl("IS Fuze (U)");
   } else {
     b.classList.remove("fuze-live");
-    b.classList.add("ammo",surfaceAmmo==="HE"?"ammo-he":"ammo-ap");
+    b.classList.toggle("ammo",true);
+    b.classList.toggle("ammo-he",surfaceAmmo==="HE");
+    b.classList.toggle("ammo-ap",surfaceAmmo!=="HE");
     const apName=hasTrueAP(player,currentWeapon)?"AP":"SAP";
-    name.textContent=info.textContent=surfaceAmmo==="HE"?"HE":apName;
-    b.title=(surfaceAmmo==="HE"?"High Explosive":apName==="AP"?"Armor Piercing":"Semi-Armor Piercing")+" (U)";
+    const label=surfaceAmmo==="HE"?"HE":apName;
+    txt(name,label); txt(info,label);
+    ttl((surfaceAmmo==="HE"?"High Explosive":apName==="AP"?"Armor Piercing":"Semi-Armor Piercing")+" (U)");
   }
 }
 function updateShellModeBaseUI(){
@@ -4451,7 +4457,7 @@ function updateLiveFuzeUI(){
   const fuzeName=document.getElementById("starFuzeName");
   if(!fuzeBtn||!fuzeInfo)return;
   if(fuzeBtn.classList.contains("hidden")||fuzeBtn.classList.contains("ammo")){
-    fuzeBtn.classList.remove("fuze-live");
+    fuzeBtn.classList.toggle("fuze-live",false);
     return;
   }
   let bestLife=-1;
@@ -4556,7 +4562,7 @@ function reloadMul(k){ const m=player&&player._modEffects; return (m&&m[k]!=null
 function updateLiveWeaponInfo(){
   if(!player||player.dead)return;
   const d=player.def;
-  const set=(id,t)=>{const el=document.getElementById(id);if(el)el.textContent=t};
+  const set=(id,t)=>{const el=document.getElementById(id);if(el&&el.textContent!==String(t))el.textContent=t};
   // Main guns
   if(d.main&&d.main.dmg>0){
     const cd=weaponCdLeft(player.lastShot.main, (player.mainRate||d.main.rate)*reloadMul("mainRateMul"));
@@ -4607,7 +4613,8 @@ function updateLiveWeaponInfo(){
   }
   if(player.mortar){
     const el=document.getElementById("info-mortar"), cd=weaponCdLeft(player._mortarAt??-1e9, player.mortar.rate);
-    if(el) el.textContent=player.mortarAmmo+"/"+player.mortar.ammo+(cd>0?" -"+Math.ceil(cd)+"s":"");
+    const t=player.mortarAmmo+"/"+player.mortar.ammo+(cd>0?" -"+Math.ceil(cd)+"s":"");
+    if(el&&el.textContent!==t) el.textContent=t;
   }
   // Depth charges
   if(d.depth){
@@ -4646,7 +4653,7 @@ function updateLiveWeaponInfo(){
 
 function updateWeaponUI(){
   const d=player?player.def:getShipDef(shipType,faction,shipClassId);
-  const set=(id,t)=>{const el=document.getElementById(id);if(el)el.textContent=t};
+  const set=(id,t)=>{const el=document.getElementById(id);if(el&&el.textContent!==String(t))el.textContent=t};
   if(player){
     // Live counts / cooldowns filled every frame by updateLiveWeaponInfo()
     if(d.main&&d.main.dmg>0) set("info-main","Ready");
@@ -4850,10 +4857,10 @@ function updateWeaponUI(){
     // Searchlight is independent of radar - never disable the button for radar state
     if(player&&player.searchlightRange>0&&!(player.isSub&&player.submerged)){
       lb.style.display="";
-      lb.classList.remove("disabled"); // always clickable; toggleSearchlight enforces CD
-      document.getElementById("info-light").textContent=player.searchlightOn?"ON":"OFF";
+      lb.classList.toggle("disabled",false); // always clickable; toggleSearchlight enforces CD
+      const li=document.getElementById("info-light"), lt=player.searchlightOn?"ON":"OFF"; if(li.textContent!==lt) li.textContent=lt;
       lb.classList.toggle("toggled",!!player.searchlightOn);
-      lb.classList.remove("active");
+      lb.classList.toggle("active",false);
     }else{
       lb.style.display="none";
       lb.classList.remove("toggled","active");
@@ -6222,7 +6229,8 @@ const ShipArt=(function(){
     const now=performance.now(), P=pal(s.faction);
     const aim=(s.isPlayer&&s.gunAngle!=null)?s.gunAngle:(s.aimAngle!=null?s.aimAngle:s.angle);
     const rel=wrap(aim-s.angle);
-    const secRecent=(s._secAt!=null&&now-s._secAt<3500&&s._secAim!=null);
+    const manual=!!s.isPlayer&&typeof currentWeapon!=="undefined"&&currentWeapon==="secondary";
+    const secRecent=(!manual&&s._secHold!==false&&s._secAt!=null&&now-s._secAt<3500&&s._secAim!=null);
     const secRel=wrap((secRecent?s._secAim:aim)-s.angle);
     if(!s._tur||s._tur.length!==list.length) s._tur=list.map(m=>m.base);
     if(!s._secTur||s._secTur.length!==sec.length) s._secTur=sec.map(m=>m.base);
@@ -9470,7 +9478,7 @@ class Ship{
     // Shell "caliber class" for overpen / citadel model
     const calClass = weapon==="main" ? (this.type==="battleship"?3:this.type==="heavy_cruiser"?2:1)
       : (weapon==="secondary"?1:0);
-    if(weapon==="secondary"){ this._secAim=aim; this._secAt=performance.now(); }
+    if(weapon==="secondary"){ this._secAim=aim; this._secAt=performance.now(); this._secHold=!(this.isPlayer&&currentWeapon==="secondary"); }
     for(let i=0;i<count;i++){
       const off=(i-(count-1)/2)*spread;
       // Per-shell micro dispersion (WT salvo pattern)
@@ -12384,7 +12392,8 @@ function update(dt){
   if(intermissionTimer>0){
     intermissionTimer-=dt;
     const timerEl=document.getElementById("intermissionTimer");
-    if(timerEl)timerEl.textContent=Math.max(0,Math.ceil(intermissionTimer));
+    const secs=String(Math.max(0,Math.ceil(intermissionTimer)));
+    if(timerEl&&timerEl.textContent!==secs)timerEl.textContent=secs;
     if(intermissionTimer<=0){
       endIntermission();
     }
@@ -12446,6 +12455,7 @@ function update(dt){
   }
   if(player.dead && !(window.WarshipNet&&WarshipNet.ffa)){
     state="gameover";intermissionTimer=0;
+    setTimeout(function(){ if(state==="gameover") window.loadScreen("Vessel lost",function(){ if(state==="gameover") document.getElementById("gameOver").style.display="block"; }); },500);
     resetShellChoice();
     try{ mouse.down=false; }catch(e){}
     try{
@@ -12456,8 +12466,7 @@ function update(dt){
       const ms=document.getElementById("moveStick"); if(ms) ms.style.display="none";
       const as=document.getElementById("aimStick"); if(as) as.style.display="none";
       const po=document.getElementById("pauseOverlay"); if(po) po.classList.remove("active");
-      const go=document.getElementById("gameOver"); if(go) go.style.display="block";
-      const gt=document.getElementById("goTitle"); if(gt) gt.textContent="Vessel Lost";
+            const gt=document.getElementById("goTitle"); if(gt) gt.textContent="Vessel Lost";
       const gs=document.getElementById("goScore");
       if(gs){ gs.textContent=""; gs.style.display="none"; }
     }catch(e){}
@@ -12645,7 +12654,7 @@ let enemyShip=0, enemyPlane=0;
     const lb=document.getElementById("lightBtn");
     const infoL=document.getElementById("info-light");
     if(lb&&infoL&&player.searchlightRange>0&&!(player.isSub&&player.submerged)){
-      infoL.textContent=player.searchlightOn?"ON":"OFF"; lb.classList.toggle("toggled",!!player.searchlightOn);
+      const lt=player.searchlightOn?"ON":"OFF"; if(infoL.textContent!==lt) infoL.textContent=lt; lb.classList.toggle("toggled",!!player.searchlightOn);
     }
     const sbLive=document.getElementById("smokeBtn");
     const infoS=document.getElementById("info-smoke");
@@ -14327,11 +14336,13 @@ function die(){
   const killer=by && peers.get(by);
   $("ffaDownBy").textContent=killer?"Sunk By "+killer.name:"Lost At Sea";
   $("ffaDownNum").textContent="5";
-  $("ffaDown").style.display="flex";
+  
+  setTimeout(function(){ if(live&&downAt) window.loadScreen("Vessel lost",function(){ if(live&&downAt) $("ffaDown").style.display="flex"; }); },500);
   flush(true);
 }
 function respawn(){
   if(!live || !downAt) return;
+  window.loadScreen("Deploying");
   life++; downAt=0; lastHit=null;
   player=new Ship(0,0,shipType,faction,true,false,shipClassId);
   place();
@@ -15305,11 +15316,32 @@ body #ui #menu .slider-row label .sv{margin-left:auto}
   fx.id="deployFx";
   fx.innerHTML="<span>Deploying</span><i></i>";
   document.body.appendChild(fx);
-  var timer=0;
+  var timer=0, label=fx.querySelector("span"), token=0;
+  /* same screen as entering: cover, run the work, fade out */
+  window.loadScreen=function(text,work){
+    var t=++token;
+    clearTimeout(timer); label.textContent=text; fx.classList.add("on");
+    setTimeout(function(){
+      
+      try{ if(work) work(); }finally{ if(t===token) timer=setTimeout(function(){ fx.classList.remove("on"); },work?100:500); }
+    },work?200:0);
+  };
+  var passing=false, waiting=false;
+  window.addEventListener("click",function(e){
+    var b=!passing&&e.target.closest&&e.target.closest("#restartBtn,#backMenuBtn,#ffaLeave");
+    if(!b) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    if(waiting) return;
+    waiting=true;
+    window.loadScreen("Returning to port",function(){
+      passing=true;
+      try{ b.click(); }finally{ passing=false; waiting=false; }
+    });
+  },true);
   function reveal(){ clearTimeout(timer); timer=setTimeout(function(){ fx.classList.remove("on"); },200); }
   var start=window.startGame;
   if(start) window.startGame=function(){
-    fx.classList.add("on");
+    fx.querySelector("span").textContent="Deploying"; fx.classList.add("on");
     try{ return start.apply(this,arguments); }finally{ reveal(); }
   };
   var btn=document.getElementById("startBtn"), ready=false, busy=false;
@@ -15320,7 +15352,7 @@ body #ui #menu .slider-row label .sv{margin-left:auto}
     e.stopImmediatePropagation();
     if(busy) return;
     busy=true;
-    fx.classList.add("on");
+    fx.querySelector("span").textContent="Deploying"; fx.classList.add("on");
     setTimeout(function(){
       ready=true;
       try{ btn.click(); }finally{ ready=false; busy=false; reveal(); }
@@ -15329,7 +15361,7 @@ body #ui #menu .slider-row label .sv{margin-left:auto}
   /* Multiplayer: paint the loading screen BEFORE the heavy game setup */
   var guard=0;
   function cover(){
-    clearTimeout(timer); clearTimeout(guard); fx.classList.add("on");
+    clearTimeout(timer); clearTimeout(guard); fx.querySelector("span").textContent="Deploying"; fx.classList.add("on");
     guard=setTimeout(function(){ fx.classList.remove("on"); },5000);
   }
   var sb=document.getElementById("lobbySearchBtn"), matched=false;
@@ -15351,7 +15383,7 @@ body #ui #menu .slider-row label .sv{margin-left:auto}
   }
 })();
 </script>
-<!-- END PATCH -->
+<style id="capFirst">:where(body,button,select,optgroup){text-transform:capitalize}#ui .unit,#ui .slider-row label .sv,#ui .unit *{text-transform:capitalize!important}</style><!-- END PATCH -->
 </body></html>
 <script>
 (function(){
