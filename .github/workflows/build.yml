@@ -82,3 +82,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "build-${{ github.run_number }}" Warship.apk Warship.exe --repo "${{ github.repository }}" --title "Warship build ${{ github.run_number }}" --notes "Signed Android APK and Windows EXE"
+
+  draft:
+    needs: apk
+    if: github.ref == 'refs/heads/release-hardened'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Warship-apk
+      - name: Save as draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "hardened-${{ github.run_number }}" Warship.apk --draft --target "${{ github.sha }}" --repo "${{ github.repository }}" --title "Hardened build ${{ github.run_number }}" --notes "Signed hardened APK"
