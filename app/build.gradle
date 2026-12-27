@@ -26,7 +26,13 @@ android {
     }
 
     buildTypes {
-        release { signingConfig signingConfigs.release }
+        release {
+            signingConfig signingConfigs.release
+            debuggable false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+        }
     }
 
     // Skips Google Play store checks; this APK is installed directly.

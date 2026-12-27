@@ -2,7 +2,7 @@ name: Build APK and EXE
 
 on:
   push:
-    branches: [main]
+    branches: [main, release-hardened]
   workflow_dispatch:
 
 permissions:
@@ -34,14 +34,17 @@ jobs:
           fi
           export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
           echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
-          gradle --no-daemon assembleRelease
+          gradle --no-daemon assembleRelease bundleRelease
+          cp app/build/outputs/bundle/release/app-release.aab Warship.aab
           cp app/build/outputs/apk/release/app-release.apk Warship.apk
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --verbose --print-certs Warship.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: Warship-apk
-          path: Warship.apk
+          path: |
+            Warship.apk
+            Warship.aab
 
   exe:
     runs-on: windows-latest
@@ -68,6 +71,7 @@ jobs:
 
   release:
     needs: [apk, exe]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
