@@ -23,6 +23,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        WebView.setWebContentsDebuggingEnabled(false);
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
@@ -32,7 +34,12 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setTextZoom(100);
 
-        web.setWebChromeClient(new WebChromeClient()); // enables alert() and confirm()
+        web.setWebChromeClient(new WebChromeClient() { // enables alert() and confirm()
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage message) {
+                return true; // keep game messages out of the device log
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
