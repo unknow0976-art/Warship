@@ -43,6 +43,27 @@ jobs:
           name: Warship-apk
           path: Warship.apk
 
+  publish-git:
+    needs: [apk]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: Warship-apk
+
+      - name: Push the signed APK to the builds branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B builds
+          mkdir -p dist
+          mv Warship.apk dist/Warship.apk
+          git add dist/Warship.apk
+          git commit -m "Build ${{ github.run_number }}: signed APK (${{ github.sha }})"
+          git push origin builds --force
+
   exe:
     runs-on: windows-latest
     steps:
